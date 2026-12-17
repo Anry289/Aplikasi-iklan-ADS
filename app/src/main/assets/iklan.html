@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penampil Slot Iklan & Konfigurasi AdMob</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; padding-bottom: 66px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    h1 { font-size: 18px; margin: 0 0 6px; color: #38bdf8; }
+    p.sub { font-size: 12px; color: #94a3b8; margin: 0 0 12px; line-height: 1.4; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; }
+    input[type="text"], input[type="url"] {
+      width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 14px; margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      flex: 1; padding: 11px; border: none; border-radius: 10px; font-size: 13px;
+      font-weight: 600; cursor: pointer; color: #fff;
+    }
+    .btn-primary { background: #0284c7; }
+    .btn-green { background: #059669; }
+    .btn-gray { background: #475569; }
+    .btn-amber { background: #d97706; }
+    .btn-red { background: #dc2626; flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
+    .btn-sm { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; }
+    .ad-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-top: 10px; }
+    .ad-badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      background: #f59e0b; color: #111827; padding: 2px 6px; border-radius: 4px; margin-bottom: 6px;
+    }
+    .ad-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .ad-url { font-size: 11px; color: #94a3b8; margin-bottom: 10px; word-break: break-all; }
+    .ad-media { width: 100%; border-radius: 8px; margin-bottom: 10px; max-height: 220px; object-fit: cover; }
+    .code-box {
+      background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 10px;
+      font-family: monospace; font-size: 11px; color: #a5f3fc; white-space: pre-wrap; word-break: break-all; margin-top: 10px;
+    }
+    .admob-sim {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 54px; background: #111827;
+      border-top: 1px solid #334155; display: none; align-items: center; justify-content: center;
+      padding: 6px 12px; z-index: 50; font-size: 12px; color: #fde68a; text-align: center;
+    }
+    #previewModal { display: none; position: fixed; inset: 0; background: #000; z-index: 99; flex-direction: column; }
+    .topbar { display: flex; gap: 8px; padding: 10px; background: #1e293b; border-bottom: 1px solid #334155; align-items: center; }
+    iframe { flex: 1; width: 100%; border: none; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Menu Kode Iklan AdMob -->
+    <div class="card">
+      <h1>Menu Kode Iklan AdMob</h1>
+      <p class="sub">Simpan ID AdMob untuk build APK (Android Studio / Kodular / Capacitor). Iklan AdMob asli hanya tampil di APK yang memakai SDK Google Mobile Ads, bukan langsung di Chrome.</p>
+
+      <label for="admobAppId">AdMob App ID</label>
+      <input type="text" id="admobAppId" placeholder="Contoh: ca-app-pub-3940256099942544~3347511713" />
+
+      <label for="admobBannerId">Banner Ad Unit ID</label>
+      <input type="text" id="admobBannerId" placeholder="Contoh: ca-app-pub-3940256099942544/9214589741" />
+
+      <label for="admobInterId">Interstitial Ad Unit ID (Opsional)</label>
+      <input type="text" id="admobInterId" placeholder="Contoh: ca-app-pub-3940256099942544/1033173712" />
+
+      <label for="adsensePubId">AdSense Publisher ID (Opsional untuk Web/H5)</label>
+      <input type="text" id="adsensePubId" placeholder="Contoh: ca-pub-1234567890123456" />
+
+      <div class="row">
+        <button class="btn-green" onclick="simpanAdMob()">Simpan Kode AdMob</button>
+        <button class="btn-amber" onclick="isiTestAdMob()">Isi ID Test Resmi</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn-primary" onclick="tampilkanKodeIntegrasi()">Buat Kode Build APK</button>
+        <button class="btn-gray" onclick="toggleSimulasi()">Simulasi Banner</button>
+      </div>
+      <div id="admobOutput" class="code-box" style="display:none;"></div>
+    </div>
+
+    <!-- Menu Slot Iklan Link Promo -->
+    <div class="card">
+      <h1>Pasang & Jalankan Slot Iklan</h1>
+      <p class="sub">Masukkan alamat link iklan promo untuk ditampilkan sebagai kartu iklan atau pratinjau.</p>
+
+      <label for="adTitle">Judul Iklan / Promo</label>
+      <input type="text" id="adTitle" placeholder="Contoh: Promo Spesial Hari Ini" />
+
+      <label for="adUrl">Alamat Link Iklan (Wajib)</label>
+      <input type="url" id="adUrl" placeholder="Contoh: https://contoh-promo.com" />
+
+      <label for="adMedia">Link Gambar / Video .mp4 (Opsional)</label>
+      <input type="url" id="adMedia" placeholder="Contoh: https://.../banner.jpg" />
+
+      <div class="row">
+        <button class="btn-green" onclick="tambahIklan()">+ Tampilkan Iklan</button>
+        <button class="btn-primary" onclick="bukaSekarang()">Uji Buka Langsung</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h1 style="font-size:16px;">Daftar Iklan Aktif</h1>
+      <div id="adList"></div>
+    </div>
+  </div>
+
+  <!-- Simulasi Posisi Banner AdMob -->
+  <div id="admobSimBanner" class="admob-sim"></div>
+
+  <div id="previewModal">
+    <div class="topbar">
+      <button class="btn-gray btn-sm" onclick="tutupPreview()">← Tutup Iklan</button>
+      <span id="previewTitle" style="font-size:12px; color:#38bdf8; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+      <button class="btn-primary btn-sm" onclick="bukaTabBaru()">Buka di Tab Baru</button>
+    </div>
+    <iframe id="adFrame" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+
+  <script>
+    const KEY_ADS = "iklan_slots_v1";
+    const KEY_ADMOB = "admob_cfg_v1";
+    let memAds = [];
+    let memAdmob = {};
+    let currentPreviewUrl = "";
+    let simVisible = false;
+
+    function readAds() {
+      try { return JSON.parse(localStorage.getItem(KEY_ADS) || "[]"); } catch (e) { return memAds; }
+    }
+    function writeAds(arr) {
+      memAds = arr;
+      try { localStorage.setItem(KEY_ADS, JSON.stringify(arr)); } catch (e) {}
+    }
+
+    function readAdmob() {
+      try { return JSON.parse(localStorage.getItem(KEY_ADMOB) || "{}"); } catch (e) { return memAdmob; }
+    }
+    function writeAdmob(obj) {
+      memAdmob = obj;
+      try { localStorage.setItem(KEY_ADMOB, JSON.stringify(obj)); } catch (e) {}
+    }
+
+    function isiTestAdMob() {
+      document.getElementById("admobAppId").value = "ca-app-pub-3940256099942544~3347511713";
+      document.getElementById("admobBannerId").value = "ca-app-pub-3940256099942544/9214589741";
+      document.getElementById("admobInterId").value = "ca-app-pub-3940256099942544/1033173712";
+      simpanAdMob();
+    }
+
+    function simpanAdMob() {
+      const appId = document.getElementById("admobAppId").value.trim();
+      const bannerId = document.getElementById("admobBannerId").value.trim();
+      const interId = document.getElementById("admobInterId").value.trim();
+      const pubId = document.getElementById("adsensePubId").value.trim();
+
+      if (appId && !appId.startsWith("ca-app-pub-")) {
+        return alert("Format AdMob App ID harus diawali 'ca-app-pub-...' (pakai tanda ~).");
+      }
+      if (bannerId && !bannerId.startsWith("ca-app-pub-")) {
+        return alert("Format Banner Unit ID harus diawali 'ca-app-pub-...' (pakai tanda /).");
+      }
+      writeAdmob({ appId, bannerId, interId, pubId });
+      alert("Kode AdMob tersimpan!");
+      if (simVisible) updateSimBanner();
+    }
+
+    function tampilkanKodeIntegrasi() {
+      simpanAdMob();
+      const c = readAdmob();
+      const appId = c.appId || "ca-app-pub-3940256099942544~3347511713";
+      const bannerId = c.bannerId || "ca-app-pub-3940256099942544/9214589741";
+      const interId = c.interId || "ca-app-pub-3940256099942544/1033173712";
+      const pubId = c.pubId || "ca-pub-XXXXXXXXXXXXXXXX";
+
+      const txt =
+        "=== 1. KODE ANDROIDMANIFEST.XML (Android Studio) ===\n" +
+        `<meta-data\n  android:name="com.google.android.gms.ads.APPLICATION_ID"\n  android:value="${appId}"/>\n\n` +
+        "=== 2. ID UNTUK KODULAR / SKETCHWARE ===\n" +
+        `Banner Ad Unit ID       : ${bannerId}\n` +
+        `Interstitial Ad Unit ID : ${interId}\n\n` +
+        "=== 3. TAG H5/WEBVIEW (AdSense + AdMob) ===\n" +
+        `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${pubId}"\n` +
+        `  data-admob-interstitial-slot="${interId}" crossorigin="anonymous"><\/script>`;
+
+      const box = document.getElementById("admobOutput");
+      box.textContent = txt;
+      box.style.display = "block";
+    }
+
+    function updateSimBanner() {
+      const c = readAdmob();
+      const el = document.getElementById("admobSimBanner");
+      const bid = c.bannerId || "Belum diisi (klik Isi ID Test Resmi)";
+      el.textContent = `[SIMULASI BANNER ADMOB 320x50] Unit ID: ${bid}`;
+    }
+
+    function toggleSimulasi() {
+      simVisible = !simVisible;
+      const el = document.getElementById("admobSimBanner");
+      if (simVisible) {
+        updateSimBanner();
+        el.style.display = "flex";
+      } else {
+        el.style.display = "none";
+      }
+    }
+
+    function rapikanUrl(raw) {
+      let u = (raw || "").trim();
+      if (!u) return "";
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      try {
+        const p = new URL(u);
+        if (p.protocol !== "http:" && p.protocol !== "https:") return "";
+        return p.href;
+      } catch (e) { return ""; }
+    }
+
+    function tambahIklan() {
+      const url = rapikanUrl(document.getElementById("adUrl").value);
+      if (!url) return alert("Masukkan alamat link iklan yang valid!");
+      let title = document.getElementById("adTitle").value.trim();
+      if (!title) title = "Iklan " + new URL(url).hostname;
+      const media = rapikanUrl(document.getElementById("adMedia").value);
+
+      const list = readAds();
+      list.unshift({ title, url, media, clicks: 0 });
+      writeAds(list);
+      document.getElementById("adTitle").value = "";
+      document.getElementById("adUrl").value = "";
+      document.getElementById("adMedia").value = "";
+      renderAds();
+    }
+
+    function bukaSekarang() {
+      const url = rapikanUrl(document.getElementById("adUrl").value);
+      if (!url) return alert("Masukkan alamat link iklan yang valid!");
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function jalankanIklan(idx) {
+      const list = readAds();
+      const item = list[idx];
+      if (!item) return;
+      item.clicks = (item.clicks || 0) + 1;
+      writeAds(list);
+      renderAds();
+      window.open(item.url, "_blank", "noopener,noreferrer");
+    }
+
+    function pratinjauIklan(idx) {
+      const item = readAds()[idx];
+      if (!item) return;
+      currentPreviewUrl = item.url;
+      document.getElementById("previewTitle").textContent = item.title;
+      document.getElementById("adFrame").src = item.url;
+      document.getElementById("previewModal").style.display = "flex";
+    }
+
+    function tutupPreview() {
+      document.getElementById("adFrame").src = "about:blank";
+      document.getElementById("previewModal").style.display = "none";
+    }
+
+    function bukaTabBaru() {
+      if (currentPreviewUrl) window.open(currentPreviewUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function hapusIklan(idx) {
+      const list = readAds();
+      list.splice(idx, 1);
+      writeAds(list);
+      renderAds();
+    }
+
+    function renderAds() {
+      const container = document.getElementById("adList");
+      container.textContent = "";
+      const list = readAds();
+      if (!list.length) {
+        const p = document.createElement("p");
+        p.className = "sub";
+        p.textContent = "Belum ada slot iklan yang dipasang.";
+        container.appendChild(p);
+        return;
+      }
+      list.forEach((item, idx) => {
+        const box = document.createElement("div");
+        box.className = "ad-box";
+        const badge = document.createElement("div");
+        badge.className = "ad-badge";
+        badge.textContent = "IKLAN";
+        const title = document.createElement("div");
+        title.className = "ad-title";
+        title.textContent = item.title;
+        const url = document.createElement("div");
+        url.className = "ad-url";
+        url.textContent = `${item.url} (Klik: ${item.clicks || 0})`;
+        box.appendChild(badge);
+        box.appendChild(title);
+        box.appendChild(url);
+
+        if (item.media) {
+          if (/\.mp4(\?|$)/i.test(item.media)) {
+            const vid = document.createElement("video");
+            vid.className = "ad-media";
+            vid.src = item.media;
+            vid.controls = true;
+            box.appendChild(vid);
+          } else {
+            const img = document.createElement("img");
+            img.className = "ad-media";
+            img.src = item.media;
+            img.alt = item.title;
+            box.appendChild(img);
+          }
+        }
+
+        const row = document.createElement("div");
+        row.className = "row";
+        const bRun = document.createElement("button");
+        bRun.className = "btn-primary btn-sm";
+        bRun.style.flex = "1";
+        bRun.textContent = "Jalankan Iklan";
+        bRun.onclick = () => jalankanIklan(idx);
+
+        const bPrev = document.createElement("button");
+        bPrev.className = "btn-gray btn-sm";
+        bPrev.textContent = "Pratinjau";
+        bPrev.onclick = () => pratinjauIklan(idx);
+
+        const bDel = document.createElement("button");
+        bDel.className = "btn-red";
+        bDel.textContent = "Hapus";
+        bDel.onclick = () => hapusIklan(idx);
+
+        row.appendChild(bRun);
+        row.appendChild(bPrev);
+        row.appendChild(bDel);
+        box.appendChild(row);
+        container.appendChild(box);
+      });
+    }
+
+    (function init() {
+      const c = readAdmob();
+      if (c.appId) document.getElementById("admobAppId").value = c.appId;
+      if (c.bannerId) document.getElementById("admobBannerId").value = c.bannerId;
+      if (c.interId) document.getElementById("admobInterId").value = c.interId;
+      if (c.pubId) document.getElementById("adsensePubId").value = c.pubId;
+      renderAds();
+    })();
+  </script>
+</body>
+</html>
